@@ -915,7 +915,7 @@ body.classOn .fab{display:none}body.classOn{padding-bottom:240px}
 <div class="topts" id="vOpts">
 <label><input type="checkbox" id="autoSpeak" checked style="width:18px;height:18px;accent-color:var(--flame)"> Read answers aloud</label>
 <label>Voice <select id="voiceSel"><option value="">Default</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></label>
-<label>Pace <select id="rateSel"><option value="0.85">Slow</option><option value="1" selected>Normal</option><option value="1.2">Fast</option></select></label>
+<label>Pace <select id="rateSel"><option value="0.85">Slow</option><option value="0.95" selected>Normal</option><option value="1.2">Fast</option></select></label>
 </div>
 <div id="log"><div class="msg a">Hi! I'm your chemistry tutor for all five units. Type a question, or tap the microphone and just ask. I can explain a concept, solve a numerical step by step, or quiz you.</div></div>
 <div class="sugg" id="sugg"><button type="button">Quiz me on Unit I</button><button type="button">Why is O₂ paramagnetic?</button><button type="button">Solve a Nernst problem</button><button type="button">Explain Ellingham diagrams simply</button><button type="button">R/S for lactic acid</button></div>
@@ -928,6 +928,8 @@ body.classOn .fab{display:none}body.classOn{padding-bottom:240px}
 </aside>
 <div id="class" hidden role="region" aria-label="Voice classroom">
 <div class="ch"><div class="eqz" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="cinfo"><small id="cUnit">Voice class</small><b id="cTitle">Choose a topic</b></div><button type="button" class="cb" id="cX" aria-label="Close class"><svg width="18" height="18" viewBox="0 0 24 24" style="width:18px" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<svg id="bot" viewBox="0 0 120 130" role="img" aria-label="Cartoon teacher"><rect x="30" y="78" width="60" height="50" rx="18" fill="#1559c7"/><path d="M60 80l-7 9 7 22 7-22z" fill="#d9411b"/><g class="arm"><path d="M84 92L106 70" stroke="#1559c7" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M106 70l11-22" stroke="#b8602f" stroke-width="3"/><circle cx="106" cy="70" r="6" fill="#f2b48c"/></g><circle cx="60" cy="45" r="32" fill="#f2b48c"/><path d="M28 42Q28 10 60 11Q93 11 92 43Q77 22 58 29Q42 35 28 42z" fill="#2b1d16"/><g class="eyes" fill="#14100e"><circle cx="48" cy="47" r="3.5"/><circle cx="72" cy="47" r="3.5"/></g><g fill="none" stroke="#14100e" stroke-width="2"><circle cx="48" cy="47" r="9"/><circle cx="72" cy="47" r="9"/><path d="M57 47h6"/></g><ellipse class="mouth" cx="60" cy="64" rx="8" ry="2" fill="#7a1f1f"/></svg>
+<style>#bot{width:120px;margin:4px auto;flex:none}#bot .mouth,#bot .eyes{transform-box:fill-box;transform-origin:center}#bot .eyes{animation:blink 4s infinite}#bot .arm{transform-origin:84px 92px}#class.talking #bot .mouth{animation:talk .28s infinite alternate}#class.talking #bot .arm{animation:point 1.6s ease-in-out infinite alternate}@keyframes talk{to{transform:scaleY(4)}}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}@keyframes point{to{transform:rotate(-14deg)}}</style>
 <div class="cnow" id="cNow" aria-live="polite"></div>
 <div class="ctrans" id="cTrans" hidden></div>
 <div class="cctl">
@@ -938,7 +940,7 @@ body.classOn .fab{display:none}body.classOn{padding-bottom:240px}
 <button type="button" class="cb" id="cTr">Transcript</button>
 <button type="button" class="cb" id="cDoubt">Ask a doubt</button>
 <label class="opt">Voice <select id="cVoice"><option value="">Default</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></label>
-<label class="opt">Pace <select id="cRate"><option value="0.85">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select></label>
+<label class="opt">Pace <select id="cRate"><option value="0.85">Slow</option><option value="0.95" selected>Normal</option><option value="1.15">Fast</option></select></label>
 <label><input type="checkbox" id="cAuto" checked style="width:18px;height:18px;accent-color:var(--flame)"> Next topic automatically</label>
 </div>
 <div class="cstat" id="cStat"></div>
@@ -1267,6 +1269,30 @@ function calcY(){const k=$('#yStart').value,[Ms,Mp,n]=k=='asp'?[138.12,180.16,'a
 /* ================= TUTOR ================= */
 const T=$('#tutor'),log=$('#log'),inp=$('#tIn'),stat=$('#tStat');
 let sample=null,tts=null,dict=null,busy=false,hist=[],listening=false,base='';
+/* browser speech */
+function bestVoice(all){const rank=v=>(/natural|neural/i.test(v.name)?8:0)+(/premium|enhanced/i.test(v.name)?6:0)+(/google/i.test(v.name)?4:0)+(v.lang.replace('_','-')=='en-IN'?3:0)-(/espeak|compact/i.test(v.name)?9:0);
+return all.filter(v=>v.lang.startsWith('en')).sort((a,b)=>rank(b)-rank(a))[0]}
+function sayable(t){const m={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','²':' squared ','³':' cubed ','→':' gives ','⇌':' is in equilibrium with ','Δ':' delta ','π':' pi ','σ':' sigma ','ψ':' psi ','λ':' lambda ','ν':' nu ','−':' minus ','×':' times ','÷':' divided by ','=':' equals ','°':' degrees ','½':' half '};
+return t.replace(/[₀-₆²³→⇌Δπσψλν−×÷=°½]/g,c=>m[c]).replace(/\s+/g,' ').trim()}
+const TTS=(()=>{const S=window.speechSynthesis;if(!S||!window.SpeechSynthesisUtterance)return null;
+let q=[],cur=null,state='idle',rate=1,gen=0;const L=[],ST=[];
+const set=x=>{if(x!==state){state=x;ST.forEach(f=>f({state:x}))}};
+const next=()=>{if(cur||state=='paused')return;const it=q.shift();if(!it){set('idle');return}
+const g=gen,u=new SpeechSynthesisUtterance(sayable(it.text));cur={it,u};u.rate=it.rate||rate;u.lang='en-IN';
+const v=S.getVoices().find(v=>v.name===it.voice)||bestVoice(S.getVoices());if(v){u.voice=v;u.lang=v.lang}
+u.onstart=()=>{if(g==gen)L.forEach(f=>f({id:it.id}))};
+u.onend=u.onerror=()=>{if(g!=gen)return;cur=null;it.done&&it.done();next()};
+set('speaking');S.speak(u)};
+const stop=()=>{gen++;S.cancel();const old=cur?[cur.it,...q]:q;q=[];cur=null;old.forEach(i=>i.done&&i.done());set('idle')};
+const add=lines=>new Promise(res=>{const parts=[];lines.forEach(l=>l.text.split(/(?<=[.!?])\s+/).forEach(t=>parts.push({...l,text:t})));
+if(!parts.length)return res();parts[parts.length-1].done=res;q.push(...parts);next()});
+const unlock=()=>{S.speak(new SpeechSynthesisUtterance(''))};document.addEventListener('click',unlock,{once:true,capture:true});
+return{add,stop,speak:(text,o)=>{stop();return add([{text,...o}])},
+pause(){if(state!='speaking')return;const it=cur&&cur.it;gen++;S.cancel();if(it)q.unshift(it);cur=null;set('paused')},
+resume(){if(state=='paused'){state='speaking';ST.forEach(f=>f({state}));next()}},
+setRate(r){rate=r;q.forEach(i=>i.rate=r)},onLine:f=>L.push(f),onState:f=>ST.push(f),
+voices:()=>S.getVoices().filter(v=>v.lang.startsWith('en'))}})();
+if(TTS){const fill=()=>['#voiceSel','#cVoice'].forEach(id=>{const e=document.querySelector(id),v=TTS.voices();if(e&&v.length){e.innerHTML='<option value="">Default voice</option>';v.forEach(x=>e.add(new Option(x.name,x.name)))}});fill();speechSynthesis.addEventListener('voiceschanged',fill)}
 const SYS=`You are a warm, expert chemistry tutor for a first-year engineering chemistry course. Syllabus: Unit I atomic & molecular structure (Schrodinger equation, particle in a box and conjugated molecules/nanoparticles, hydrogen wavefunctions, MO diagrams of diatomics, pi-MOs of butadiene and benzene, aromaticity, crystal field theory, band structure and doping, ionic/dipolar/van der Waals interactions, real gases and critical phenomena, potential energy surfaces). Unit II free energy and equilibria (thermodynamic functions, cell potentials, Nernst equation, acid-base/redox/solubility equilibria, water chemistry, corrosion, Ellingham diagrams) and stereochemistry (3-D representations, isomers, chirality, enantiomers, diastereomers, optical activity, conformational analysis). Unit III spectroscopy (selection rules, electronic, fluorescence and medical uses, rotational and vibrational of diatomics, NMR and MRI, surface characterisation, diffraction and scattering). Unit IV periodic properties (effective nuclear charge, penetration, orbital energies, configurations, sizes, ionisation energy, electron affinity, electronegativity, polarizability, oxidation states, coordination numbers and geometries, HSAB, molecular geometries). Unit V organic reactions (substitution, addition, elimination, oxidation, reduction, cyclisation, ring opening) and synthesis of a drug such as paracetamol or aspirin.
 Style rules: your answer may be read aloud, so write plain conversational text. No markdown headings, no tables, no LaTeX, no code. Use Unicode for formulas (H₂O, Fe²⁺, Δ, °). Short paragraphs; a few "- " bullet lines are fine for steps. Keep answers under about 170 words unless the student asks for more detail or a full derivation. For numericals, show each step with units. If asked to quiz, ask ONE question at a time and wait for the answer, then give feedback. If a question is outside chemistry, gently steer back.`;
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1279,7 +1305,10 @@ function add(role,text){const d=document.createElement('div');d.className='msg '
 function sayBtn(d,text){if(!tts)return;const b=document.createElement('button');b.type='button';b.className='say';b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" style="width:16px" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4zM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>Listen';b.onclick=()=>speak(text);d.appendChild(b)}
 function speak(text){if(!tts)return;const o={rate:+$('#rateSel').value};const v=$('#voiceSel').value;if(v)o.voice=v;tts.speak(plain(text).slice(0,2000),o).catch(e=>{if(e&&e.code=='not_granted'){tts=null;$('#vOpts').hidden=true}})}
 async function send(q){q=(q||'').trim();if(!q||busy)return;
-if(!sample){stat.textContent='Connecting to the tutor…';const c=window.claude;if(c&&c.use){try{sample=await c.use('sample')}catch(e){}}if(!sample){add('assistant','The AI tutor runs when this page is opened in Claude by a signed-in viewer. It isn’t available in this view, but every diagram and calculator on the page still works.');stat.textContent='';return}}
+if(!sample){stat.textContent='Connecting to the tutor…';const c=window.claude;if(c&&c.use){try{sample=await c.use('sample')}catch(e){}}if(!sample){const words=q.toLowerCase().match(/[a-zα-ω0-9]{3,}/g)||[],skip=['the','what','how','why','and','explain','about','does','with','for','are'];let best=null,top=0;
+C.list.forEach(t=>{const h=t.title.toLowerCase(),n=t.notes.toLowerCase();let k=0;words.filter(w=>!skip.includes(w)).forEach(w=>{if(h.includes(w))k+=5;if(n.includes(w))k+=1});if(k>top){top=k;best=t}});
+const ans=best?best.title+'. '+best.notes.slice(0,900):'I could not find that in the course notes. Try a topic name, such as titration or Bragg.';
+inp.value='';add('user',q);const {d}=add('assistant',ans);sayBtn(d,ans);stat.textContent='';if($('#autoSpeak').checked)speak(ans);return}}
 busy=true;$('#tSend').disabled=true;inp.value='';try{tts&&tts.stop()}catch(e){}
 add('user',q);hist.push({role:'user',content:q});const {d,p}=add('assistant','…');stat.textContent='Thinking…';
 const msgs=hist.slice(-12).map(m=>({...m}));if(msgs[0].role!='user')msgs.shift();msgs[0].content=SYS+'\n\nStudent: '+msgs[0].content;
@@ -1296,16 +1325,22 @@ mic.onclick=()=>{if(!dict)return;if(listening){dict.stop().catch(()=>{});return}
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!T.hidden){T.hidden=true}});
 const cl=window.claude;
 if(cl&&cl.use){cl.use('sample').then(s=>{sample=s}).catch(()=>{});
-cl.use('tts').then(t=>{tts=t;if(!t){$('#vOpts').hidden=true;return}}).catch(()=>{$('#vOpts').hidden=true});
+tts=TTS;if(!tts)$('#vOpts').hidden=true;
 cl.use('dictation').then(d=>{dict=d;if(!d)return;mic.hidden=false;
 d.onPartial(({text})=>{inp.value=base+text});d.onFinal(({text})=>{base+=text+' ';inp.value=base});
 d.onState(({state})=>{listening=state=='listening';mic.classList.toggle('on',listening);stat.textContent=listening?'Listening… tap the mic again to send.':'';if(!listening&&base.trim()){const q=base.trim();base='';send(q)}})}).catch(()=>{})}
-else{$('#vOpts').hidden=true}
+else{tts=TTS;if(!tts)$('#vOpts').hidden=true;
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(R){const r=new R();r.lang='en-IN';r.interimResults=true;mic.hidden=false;
+dict={start:async()=>r.start(),stop:async()=>r.stop()};
+r.onstart=()=>{listening=true;mic.classList.add('on');stat.textContent='Listening…'};
+r.onresult=e=>{inp.value=base+[...e.results].map(x=>x[0].transcript).join('')};
+r.onerror=()=>{stat.textContent='The microphone did not work here; you can still type.'};
+r.onend=()=>{listening=false;mic.classList.remove('on');const q=inp.value.trim();base='';if(q){stat.textContent='';send(q)}}}}
 
 /* ================= VOICE CLASSROOM ================= */
 const playIco='<svg width="20" height="20" viewBox="0 0 24 24" style="width:20px" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',pauseIco='<svg width="20" height="20" viewBox="0 0 24 24" style="width:20px" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 const C={list:[],i:-1,run:0,cache:new Map(),pend:new Map(),paras:[],st:'idle'};
-const need=async n=>{const c=window.claude;if(!c||!c.use)return null;try{return await c.use(n)}catch(e){return null}};
+const need=async n=>{if(n==='tts')return TTS;const c=window.claude;if(!c||!c.use)return null;try{return await c.use(n)}catch(e){return null}};
 const UN={'unit-1':'Unit I · Atomic and molecular structure','unit-2':'Unit II · Free energy and stereochemistry','unit-3':'Unit III · Spectroscopy','unit-4':'Unit IV · Periodic properties','unit-5':'Unit V · Organic reactions and drug synthesis'};
 C.list=$$('article.topic, #t-rx').map(el=>{const tx=el.querySelector('.txt')||el,h=el.dataset.title||(tx.querySelector('h3')||{}).textContent||'',tag=(tx.querySelector('.tag')||{}).textContent||'';return{el,title:h.trim(),tag:tag.trim(),unit:el.closest('section').id,notes:tx.textContent.replace(/Ask the tutor about this/g,'').replace(/\s+/g,' ').trim().slice(0,2400)}});
 C.list.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='teach';b.innerHTML=playIco.replace('20','16').replace('20','16').replace('width:20px','width:16px')+'Teach me this topic';b.onclick=()=>teach(i);
@@ -1313,7 +1348,9 @@ if(t.el.id=='t-rx'){const w=document.createElement('div');w.style.margin='-12px 
 $$('.uhead').forEach(hd=>{const id=hd.closest('section').id,i=C.list.findIndex(t=>t.unit==id);if(i<0)return;const b=document.createElement('button');b.type='button';b.className='teach';b.innerHTML=playIco.replace('width:20px','width:16px')+'Teach the whole unit';b.onclick=()=>{$('#cAuto').checked=true;teach(i)};hd.lastElementChild.appendChild(b)});
 $('#startClass').onclick=()=>{$('#cAuto').checked=true;teach(0)};
 $('#cPlay').innerHTML=playIco;
-const split=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+const LESSON=["Imagine a skipping rope tied at both ends.\n\nIt can only make whole loops: one, two or three. A trapped electron is the same, so only certain energies are allowed.\n\nEnergy grows as n squared, and a smaller box pushes the levels further apart.\n\nQuick check: if n goes from one to two, energy becomes four times.", "An orbital is not a track like a planet's path. It is a cloud showing where the electron is likely to be.\n\nAn s cloud is round. A p cloud looks like a dumbbell.\n\nPlaces where the chance is zero are called nodes.\n\nQuick check: how many lobes does a p orbital have? Two.", "When two atoms join, their orbitals mix into a low energy bonding set and a high energy antibonding set.\n\nBond order is bonding electrons minus antibonding electrons, divided by two.\n\nFor oxygen that is ten minus six, over two, which is two: a double bond.\n\nOxygen also has two unpaired electrons, so a magnet attracts it.", "In benzene, six pi electrons do not stay between fixed pairs of atoms. They move around the whole ring.\n\nThink of sharing one big playground instead of three small rooms. More room means lower energy.\n\nA flat ring with four n plus two pi electrons is aromatic. For benzene, n is one.", "A metal ion has five d orbitals with equal energy. When other groups, called ligands, come close, they push some orbitals up more than others.\n\nIn an octahedron, three go lower and two go higher.\n\nThe gap often matches visible light, and that is why many metal compounds are coloured.", "Think of electrons as students in a full row of seats. Nobody can move.\n\nIn silicon there is a small gap to an empty row, so a few jump across when warmed.\n\nAdding phosphorus gives an extra electron, called n type. Adding boron leaves an empty seat, called p type.", "Molecules attract each other, and the pull gets weaker with distance.\n\nBetween two ions the force falls slowly. Between two dipoles it falls faster. Weak van der Waals attractions fade fastest.\n\nSo they matter only when molecules are very close. That is why gases must be cooled and squeezed to become liquids.", "You know P V equals n R T. Real molecules take up space and attract each other, so van der Waals added two corrections.\n\nBelow the critical temperature, squeezing carbon dioxide turns it into liquid.\n\nAbove it, no amount of pressure makes a liquid.", "A reaction is like crossing a hill. Reactants must climb to the top, called the transition state, before rolling down.\n\nThe height of the climb is the activation energy. A higher hill means a slower reaction.\n\nA catalyst offers a lower path, but the start and end stay the same.", "Delta G tells us whether a reaction can happen on its own.\n\nDelta G equals delta H minus T delta S. If it is negative, the reaction is spontaneous.\n\nIce melting above zero degrees is an example.\n\nRemember, spontaneous does not mean fast.", "A cell's voltage depends on how much of each substance is in solution.\n\nThe Nernst equation says: E equals E standard minus zero point zero five nine over n, times log Q, at twenty five degrees.\n\nAs products build up, the voltage falls. When it reaches zero, the battery is dead.", "In a titration we add base to acid little by little and watch the p H.\n\nIt changes slowly at first, then jumps sharply near the equivalence point.\n\nHalfway there for a weak acid, p H equals p K a.\n\nAn acid that can give two protons may show two jumps.", "Hard water does not lather well because it has calcium and magnesium ions.\n\nBoiling removes temporary hardness, caused by bicarbonates.\n\nPermanent hardness needs washing soda or ion exchange.\n\nHardness is measured by titrating with E D T A.", "Rusting works like a tiny battery on the iron surface.\n\nAt one spot iron loses electrons. At another, oxygen and water accept them.\n\nSalt water carries charge and speeds it up.\n\nPainting blocks air and water. Zinc coating protects because zinc gets oxidised first.", "The Ellingham diagram plots delta G of oxide formation against temperature.\n\nA metal whose line is lower can take oxygen away from the oxide of a metal whose line is higher.\n\nThat is why aluminium can reduce iron oxide.\n\nCarbon's line slopes down, so carbon becomes stronger when hot.", "Isomers have the same formula but different arrangements, like the same letters making different words.\n\nStructural isomers join atoms in a different order.\n\nStereoisomers join them in the same order but point them differently in space, such as cis and trans, or mirror images like your two hands.", "Butane can twist around its middle bond.\n\nWhen the two methyl groups are far apart, it is called anti, and energy is lowest.\n\nWhen they sit right in front of each other, they crowd, and energy is highest.\n\nMolecules spend most of their time in the comfortable shapes.", "Spectroscopy means learning about molecules using light.\n\nA molecule absorbs light only when the photon's energy exactly matches a gap between its levels.\n\nEnergy equals h times frequency.\n\nDifferent light moves different things: rotation, vibration or electrons.", "Ultraviolet and visible light can lift an electron to a higher level.\n\nA longer conjugated chain makes the gap smaller, so it absorbs longer wavelengths.\n\nBeer and Lambert's law says absorbance equals epsilon times concentration times path length. So darker means more concentrated.", "After absorbing light, a molecule must get rid of the energy.\n\nIf it glows at once, we call it fluorescence.\n\nIf it changes spin first and glows slowly, it is phosphorescence, like glow in the dark stickers.\n\nThe emitted light has less energy than the absorbed light.", "A spinning molecule can only rotate at certain speeds.\n\nMicrowave light shows evenly spaced lines.\n\nThe spacing tells us the moment of inertia, and from the atomic masses we get the bond length.\n\nOnly molecules with a dipole, like H C l, show this.", "A chemical bond behaves like a spring between two balls.\n\nA stiffer spring or lighter atoms vibrate faster.\n\nInfrared light excites this, if the dipole changes.\n\nReal bonds are not perfect springs: stretch too far and they break, so levels crowd together higher up.", "Some nuclei, like hydrogen, act as tiny magnets.\n\nIn a strong magnetic field they line up, and radio waves can flip them.\n\nElectrons around each nucleus shield it, so different hydrogens give signals at different places.\n\nDoctors use the same idea in M R I.", "To study only the surface, we shine X rays and catch the electrons that come out.\n\nElectrons from deep inside get stuck, so only the top few nanometres reach the detector.\n\nEach element's electrons have their own binding energy, like a fingerprint.", "A crystal has layers of atoms. X rays reflect from each layer.\n\nThe waves add up only when n lambda equals two d sine theta.\n\nHere d is the gap between layers and theta is the angle.\n\nMeasure the angle, and you can calculate the spacing.", "Look at the periodic table as a map.\n\nAcross a period, atomic size usually decreases, because the nucleus pulls harder.\n\nDown a group, size increases, because new shells are added.\n\nClick any element and compare.", "Inner electrons act like a curtain that hides the nucleus from outer ones. This is shielding.\n\nA two s electron can slip closer to the nucleus than a two p electron.\n\nSo it feels a stronger pull and has lower energy. That is why two s fills first.", "Ionisation energy generally rises across a period, but there are surprises.\n\nBoron is lower than beryllium, because its electron is in a higher p orbital.\n\nOxygen is lower than nitrogen, because two electrons sharing one orbital repel each other.", "Electron pairs around an atom push each other as far apart as possible, like balloons tied together.\n\nTwo pairs give a straight line, three a triangle, four a tetrahedron.\n\nLone pairs push harder, so water is bent and ammonia is a pyramid.", "Organic reactions follow a few patterns.\n\nSubstitution swaps one group. Addition joins to a double bond. Elimination makes a double bond.\n\nOxidation and reduction change the electrons, and rings can close or open.\n\nAlways ask: what left, and what joined?", "In a one step reaction, the new bond forms as the old one breaks. This is S N two.\n\nIn the two step path, the group leaves first, making a carbocation, then the new group attacks. This is S N one.\n\nCrowded carbons prefer S N one.", "Let us build paracetamol from phenol in three steps.\n\nFirst, nitration adds a nitro group. We keep the para product.\n\nSecond, reduction turns nitro into an amino group.\n\nThird, acetylation with acetic anhydride gives paracetamol. Never try this outside a supervised lab.", "Aspirin is made from salicylic acid in one main step.\n\nAcetic anhydride adds an acetyl group to the O H on the ring, with a little acid as catalyst.\n\nAcetic acid is the side product.\n\nThe crystals are then purified. This is done only in a supervised lab."];
+const pageNotes=t=>[...(t.el.querySelector('.txt')||t.el).querySelectorAll('h3,p,li')].map(e=>e.textContent.trim()).filter(Boolean).join('\n\n')||t.notes;
+const split=t=>t.split(/\n\s*\n|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
 const cStat=s=>{$('#cStat').textContent=s};
 function lessonPrompt(t){return `You are an experienced, warm chemistry teacher giving a spoken classroom lesson to first-year engineering students. Teach the topic "${t.title}" (${t.tag}; ${UN[t.unit]||''}). Base the lesson on these class notes, adding standard textbook detail where useful:
 """${t.notes}"""
@@ -1327,7 +1364,8 @@ $('#cUnit').textContent=`${UN[t.unit]||''} · topic ${i+1} of ${C.list.length}`;
 const tt=await need('tts');if(run!==C.run)return;try{tt&&tt.stop()}catch(e){}
 if(C.pend.has(i)){cStat('Preparing the lesson…');await C.pend.get(i);if(run!==C.run)return}
 const sm=C.cache.has(i)?null:await need('sample');if(run!==C.run)return;
-if(!tt||(!sm&&!C.cache.has(i))){cStat('The voice teacher works when this page is opened in Claude by a signed-in viewer. The notes and diagrams for this topic are on the page.');return}
+if(!sm&&!C.cache.has(i))C.cache.set(i,LESSON[i]||pageNotes(t));
+if(!tt){cStat('This browser cannot read aloud. Try Chrome or Edge.');return}
 cStat('Preparing today’s lesson…');let q=0,last=null;
 const vo=()=>{const o={rate:+$('#cRate').value,language:'en'},v=$('#cVoice').value;if(v)o.voice=v;return o};
 const enq=arr=>{arr.forEach(p=>{const d=document.createElement('p');d.textContent=plain(p);$('#cTrans').appendChild(d);C.paras.push(d)});if(!q)$('#cNow').textContent=plain(arr[0]);const lines=arr.map((p,k)=>({text:plain(p).slice(0,1990),id:`L${run}_${q+k}`,...vo()}));q+=arr.length;last=tt.add(lines);last.catch(()=>{})};
@@ -1352,6 +1390,39 @@ $('#cTr').onclick=()=>{const tr=$('#cTrans');tr.hidden=!tr.hidden;$('#cNow').hid
 $('#cRate').onchange=async()=>{const tt=await need('tts');try{tt&&tt.setRate(+$('#cRate').value)}catch(e){}};
 $('#cDoubt').onclick=async()=>{const tt=await need('tts');if(tt&&C.st=='speaking')tt.pause();open();const t=C.list[C.i];if(t){inp.value=`About "${t.title}": `;inp.focus()}};
 }
+</script>
+<style>
+body #class:not([hidden]){position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;border-radius:0;z-index:60;display:flex;flex-direction:column;overflow-y:auto}
+body #tutor:not([hidden]){z-index:70}
+#class #bot{width:56px;margin:0 auto}
+#board{flex:1 0 auto;display:flex;flex-wrap:wrap;gap:12px;padding:10px;align-items:flex-start;justify-content:center}
+#bFig,#bPts{flex:1 1 320px;max-width:720px;background:var(--card,Canvas);color:var(--ink,CanvasText);border:1px solid #8886;border-radius:12px;padding:12px}
+#bFig:empty{display:none}
+#bPts p{margin:0 0 6px;padding:6px 10px;border-left:4px solid transparent;opacity:.4;font-size:15px;line-height:1.5}
+#bPts p.f{opacity:1;border-color:#d9411b;background:#ffb00033}
+#bFig svg text.f{fill:#d9411b!important;font-weight:800;font-size:125%}
+#class #cNow{font-size:20px;line-height:1.5;text-align:center;padding:10px 16px;flex:none}
+#class .cctl{position:sticky;bottom:0;background:inherit;flex:none}
+</style>
+<script>
+(()=>{const box=document.getElementById('class'),now=document.getElementById('cNow'),board=document.createElement('div');
+board.id='board';board.innerHTML='<div id="bFig"></div><div id="bPts"></div>';box.insertBefore(board,now);
+const fig=board.firstChild,pts=board.lastChild;let el=null,moved=null,mark=null;
+const stop=new Set('the and that this with from are for you can will have has its into then than when what which our they their there about more most some only also each does not but all one two'.split(' '));
+const words=t=>new Set((t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]).filter(w=>!stop.has(w)).map(w=>w.replace(/s$/,'')));
+const score=(a,t)=>[...words(t)].filter(w=>a.has(w)).length;
+function restore(){if(moved){mark.replaceWith(moved);moved=null}}
+function load(){const t=box.hidden?null:document.querySelector('.teaching');if(t===el)return;restore();el=t;pts.innerHTML='';if(!t)return;
+const f=t.querySelector('.fig, figure');if(f){mark=document.createComment('fig');f.before(mark);fig.appendChild(f);moved=f}
+(t.querySelector('.txt')||t).querySelectorAll('.eq, li, p').forEach(e=>{if(e.closest('.fig, figure, button')||e.parentElement.closest('.eq, li'))return;const p=document.createElement('p');p.innerHTML=e.innerHTML;p.querySelectorAll('button,input,select').forEach(x=>x.remove());if(p.textContent.trim())pts.appendChild(p)});focus()}
+function focus(){const a=words(now.textContent);let best=null,top=1;
+[...pts.children].forEach(p=>{const n=score(a,p.textContent);if(n>top){top=n;best=p}});
+if(best){[...pts.children].forEach(p=>p.classList.toggle('f',p===best))}
+fig.querySelectorAll('svg text').forEach(x=>x.classList.toggle('f',score(a,x.textContent)>0))}
+new MutationObserver(load).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+new MutationObserver(focus).observe(now,{childList:true,characterData:true,subtree:true});
+document.getElementById('cTr').addEventListener('click',()=>{board.hidden=!document.getElementById('cTrans').hidden});
+})();
 </script>
 </body>
 </html>
