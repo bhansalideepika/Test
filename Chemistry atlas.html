@@ -1424,5 +1424,75 @@ new MutationObserver(focus).observe(now,{childList:true,characterData:true,subtr
 document.getElementById('cTr').addEventListener('click',()=>{board.hidden=!document.getElementById('cTrans').hidden});
 })();
 </script>
+<style>
+#gBtn{position:fixed;left:14px;bottom:14px;z-index:40;background:#d9411b;color:#fff;border:0;border-radius:30px;padding:12px 18px;font:700 15px system-ui;cursor:pointer}
+.classOn #gBtn{display:none}
+#game{width:min(560px,92vw);border:3px solid #1559c7;border-radius:18px;padding:18px;font:16px/1.5 system-ui;background:Canvas;color:CanvasText}
+#game button{display:block;width:100%;margin:8px 0;padding:11px;border:2px solid #8886;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:left}
+#game button.ok{border-color:#168a3a;background:#168a3a33}
+#game button.no{border-color:#d9411b;background:#d9411b33}
+</style>
+<button type="button" id="gBtn">🧪 Exam game</button>
+<dialog id="game" aria-label="Exam game"></dialog>
+<script>
+(()=>{
+/* unit, question, correct answer, wrong, wrong, reason */
+const Q=[
+[1,'🕺 An electron in a box jumps from n = 1 to n = 3. Its energy becomes…','9 times','3 times','6 times','E is proportional to n², and 3² = 9.'],
+[1,'🤝 N₂ has 8 bonding and 2 antibonding valence electrons. Bond order?','3','2','5','(8 − 2) ÷ 2 = 3, a triple bond.'],
+[1,'🎨 Unpaired electrons in a low-spin octahedral d⁶ ion?','0','4','2','All six pair up in the three lower (t₂g) orbitals.'],
+[2,'🔋 Daniell cell: E° = 1.10 V, n = 2. ΔG° is about…','−212 kJ/mol','−106 kJ/mol','+212 kJ/mol','ΔG° = −nFE° = −2 × 96485 × 1.10 J/mol.'],
+[2,'⚡ Daniell cell at 298 K with [Zn²⁺] = 0.1 M and [Cu²⁺] = 0.001 M. E = ?','1.04 V','1.16 V','0.98 V','E = 1.10 − (0.0591 ÷ 2) log(0.1 ÷ 0.001) = 1.04 V.'],
+[2,'🪞 Which molecule is chiral?','2-butanol','2-propanol','1-butanol','Its C2 carries four different groups: H, OH, CH₃, C₂H₅.'],
+[3,'📡 Which molecule absorbs infrared by vibrating?','HCl','N₂','O₂','The vibration must change the dipole moment.'],
+[3,'🧲 How many ¹H NMR signals does ethanol give?','3','2','6','There are three kinds of H: CH₃, CH₂ and OH.'],
+[3,'💎 Bragg: n = 1, λ = 0.154 nm, θ = 30°. Spacing d = ?','0.154 nm','0.077 nm','0.308 nm','d = λ ÷ (2 sin 30°) = λ.'],
+[4,'🥊 Who holds its electron tighter (higher first ionisation energy)?','Nitrogen','Oxygen','They are equal','Nitrogen has a stable half-filled 2p. Oxygen has one paired electron that leaves more easily.'],
+[4,'🎈 Which is the biggest?','O²⁻','Na⁺','Mg²⁺','Same number of electrons, but oxygen has the fewest protons pulling them.'],
+[4,'📐 Shape of NH₃?','Trigonal pyramidal','Trigonal planar','Tetrahedral','Three bonds and one lone pair.'],
+[5,'☂️ An SN2 reaction at a chiral carbon gives…','Inversion','Retention','A racemic mixture','The nucleophile attacks from the back, like an umbrella flipping.'],
+[5,'💊 Paracetamol is made by acetylating…','4-aminophenol','Salicylic acid','Benzene','Acetic anhydride adds an acetyl group to the NH₂.'],
+[5,'🔥 Acidified potassium dichromate, heated under reflux, turns ethanol into…','Ethanoic acid','Ethene','Ethane','A primary alcohol is oxidised fully under reflux.'],
+[1,'🎯 How many nodes does the n = 4 state of a particle in a box have?','3','4','5','Nodes = n − 1.'],
+[1,'📏 If the box length doubles, each energy level becomes…','One quarter','One half','Four times','E is proportional to 1/L².'],
+[1,'⭕ Which ring system is aromatic (flat, cyclic, conjugated)?','6 π electrons','4 π electrons','8 π electrons','Hückel rule: 4n + 2.'],
+[1,'🌈 In an octahedral field, which d orbitals go up in energy?','d(z²) and d(x²−y²)','d(xy), d(yz), d(xz)','All five','These two point straight at the ligands.'],
+[1,'💻 Silicon doped with boron becomes…','p-type','n-type','An insulator','Boron has one electron fewer, leaving a hole.'],
+[2,'✅ At constant T and P, a process is spontaneous when…','ΔG < 0','ΔG > 0','ΔG = 0','ΔG = 0 means equilibrium.'],
+[2,'🧮 ΔH = 40 kJ/mol, ΔS = 100 J/(mol K). Above what temperature is it spontaneous?','400 K','40 K','4000 K','T = ΔH ÷ ΔS = 40000 ÷ 100.'],
+[2,'🍋 pH of 0.001 M HCl?','3','1','11','pH = −log(0.001).'],
+[2,'🚰 Temporary hardness is mainly due to…','Bicarbonates of Ca and Mg','Sulphates of Ca and Mg','Sodium chloride','Boiling removes it.'],
+[2,'🛡️ To protect iron as a sacrificial anode, use…','Magnesium','Copper','Silver','Magnesium oxidises more easily than iron.'],
+[3,'🌀 Which molecule shows a pure rotational (microwave) spectrum?','CO','CO₂','CH₄','It needs a permanent dipole moment.'],
+[3,'🎸 How many vibrational modes does CO₂ have?','4','3','9','Linear molecule: 3N − 5 = 4.'],
+[3,'💡 Compared with the absorbed light, fluorescence usually has…','Longer wavelength','Shorter wavelength','Higher energy','Some energy is lost first (Stokes shift).'],
+[3,'📍 The reference compound for ¹H NMR is…','TMS','Benzene','Water','Tetramethylsilane is set at 0 ppm.'],
+[3,'👓 Beer–Lambert: ε = 100 L/(mol cm), c = 0.01 M, path = 1 cm. Absorbance?','1','0.1','100','A = εcl.'],
+[4,'🏋️ Which electron penetrates closest to the nucleus?','3s','3p','3d','Order of penetration: s > p > d.'],
+[4,'🧲 Most electronegative element?','Fluorine','Oxygen','Chlorine','Small atom with a strong pull.'],
+[4,'⚖️ By HSAB, a soft acid such as Hg²⁺ prefers…','S²⁻','F⁻','OH⁻','Soft likes soft.'],
+[4,'🔷 Shape of SF₆?','Octahedral','Tetrahedral','Square planar','Six bond pairs, no lone pairs.'],
+[4,'📚 Ground-state configuration of Cr?','[Ar] 3d⁵ 4s¹','[Ar] 3d⁴ 4s²','[Ar] 3d⁶','A half-filled d set is extra stable.'],
+[5,'🐢 The rate of an SN1 reaction depends on…','Only the substrate','Only the nucleophile','Both','The slow step is forming the carbocation.'],
+[5,'➕ HBr adds to propene (no peroxide). Main product?','2-bromopropane','1-bromopropane','Propane','Markovnikov: the more stable secondary carbocation forms.'],
+[5,'✂️ Alcoholic KOH with 2-bromopropane mainly gives…','Propene','Propan-2-ol','Propane','Alcoholic base favours elimination.'],
+[5,'🧴 NaBH₄ reduces a ketone to…','A secondary alcohol','A primary alcohol','An alkane','Hydride adds to the carbonyl carbon.'],
+[5,'⭕ Diels–Alder joins a diene and a dienophile to make…','A six-membered ring','A four-membered ring','An open chain','It is a [4 + 2] cycloaddition.']];
+const d=document.getElementById('game'),mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+let list,i,score,streak,total,first;
+const el=(t,x)=>{const e=document.createElement(t);e.textContent=x;d.appendChild(e);return e};
+const btn=(x,f)=>{const b=el('button',x);b.type='button';b.onclick=f;return b};
+function start(u){list=mix(Q.filter(q=>!u||q[0]==u));total=list.length;i=score=streak=first=0;show()}
+function menu(){d.innerHTML='';el('h2','🧪 Beat the Exam Monster 👾');el('p','Pick your battle. Missed questions come back for revenge!');
+btn('All units',()=>start(0));['Atoms and molecules','Energy and stereochemistry','Spectroscopy','Periodic properties','Organic reactions'].forEach((n,k)=>btn('Unit '+(k+1)+': '+n,()=>start(k+1)));btn('Close',()=>d.close())}
+function show(){d.innerHTML='';const q=list[i];if(!q){el('h2',first==total?'🏆 Monster defeated! Perfect round!':'🎉 Monster defeated!');el('p',`Right on first try: ${first} of ${total}. Points: ${score}.`);btn('Play again',menu);btn('Close',()=>d.close());return}
+el('p',`Question ${i+1} of ${list.length}   ⭐ ${score}   🔥 ${streak}`);el('h3',q[1]);let done=false;
+const bs=mix([q[2],q[3],q[4]]).map(a=>btn(a,function(){if(done)return;done=true;const ok=a===q[2];
+this.className=ok?'ok':'no';bs.find(b=>b.textContent===q[2]).className='ok';
+if(ok){streak++;score+=10+2*(streak-1);if(!q.again)first++}else{streak=0;const r=q.slice();r.again=true;list.push(r)}
+el('p',(ok?'✅ Boom! ':'😅 Almost! It will come back. ')+q[5]);btn('Next',()=>{i++;show()}).focus()}));btn('Quit',menu)}
+document.getElementById('gBtn').onclick=()=>{menu();d.showModal()};
+})();
+</script>
 </body>
 </html>
